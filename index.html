@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Token Usage 檢視器</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --input-color: #3b82f6;
+      --output-color: #10b981;
+      --cache-color: #f59e0b;
+      --accent: #8b5cf6;
+      --danger: #ef4444;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #263244;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.14);
+      --input-color: #60a5fa;
+      --output-color: #34d399;
+      --cache-color: #fbbf24;
+      --accent: #a78bfa;
+      --danger: #f87171;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-group h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .title-group p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 0.86rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--primary);
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 44px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .drop-zone-icon {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    .drop-zone h2 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .drop-zone p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .drop-zone.compact {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .chip small {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .chip button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0 3px;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .chip button:hover {
+      color: var(--danger);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .segmented button.active {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--kpi-accent, var(--primary));
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Donut Charts Grid (2 side-by-side) */
+    .donut-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .donut-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+
+    .donut-grid .card {
+      margin-bottom: 0;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .card-header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle-btn {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .toggle-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .chart-row-block {
+      margin-bottom: 14px;
+    }
+
+    .chart-row-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .chart-row-label {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 4px 6px;
+      margin-bottom: 2px;
+      background: var(--surface-alt);
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-row-label b {
+      color: var(--text);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    svg {
+      display: block;
+    }
+
+    .bar-group {
+      cursor: pointer;
+    }
+
+    .bar-group:hover rect {
+      filter: brightness(1.1);
+    }
+
+    /* Donut Layout */
+    .donut-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 8px 0;
+    }
+
+    .donut-legend {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .donut-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.83rem;
+      padding: 6px 8px;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+
+    .donut-legend-row:hover {
+      background: var(--surface-alt);
+    }
+
+    .donut-model-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .donut-model-val {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .donut-model-val small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+    }
+
+    /* Tables */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    th {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th:hover {
+      color: var(--primary);
+    }
+
+    tbody tr:hover {
+      background: var(--surface-alt);
+    }
+
+    tfoot td {
+      font-weight: 700;
+      background: var(--surface-alt);
+      border-top: 2px solid var(--border);
+    }
+
+    .share-bar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+      justify-content: flex-end;
+    }
+
+    .share-bar {
+      width: 56px;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .share-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    /* Tooltip */
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      max-width: 280px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #tooltip .tt-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 4px;
+    }
+
+    #tooltip .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Full-window drag overlay */
+    #dragOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(37, 99, 235, 0.14);
+      border: 3px dashed var(--primary);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9998;
+      backdrop-filter: blur(2px);
+    }
+
+    #dragOverlay.visible {
+      display: flex;
+    }
+
+    #dragOverlay .overlay-box {
+      background: var(--surface);
+      padding: 24px 36px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 24px;
+    }
+
+    /* Help Button & Guide Modal */
+    .help-btn {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      color: var(--primary);
+      border-color: var(--border);
+      background: var(--surface-alt);
+      font-weight: 600;
+    }
+
+    .help-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10000;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      max-width: 940px;
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .modal-header h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      font-size: 1.35rem;
+      line-height: 1;
+      padding: 2px 8px;
+      color: var(--text-muted);
+    }
+
+    .modal-close:hover {
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      font-size: 0.87rem;
+      line-height: 1.65;
+    }
+
+    .guide-section {
+      margin-bottom: 18px;
+    }
+
+    .guide-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .guide-section h3 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .guide-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 6px;
+    }
+
+    .guide-table th, .guide-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      white-space: normal;
+      cursor: default;
+    }
+
+    .guide-table th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .guide-table th:hover {
+      color: var(--text-muted);
+    }
+
+    .guide-callout {
+      background: var(--primary-soft);
+      border-left: 3px solid var(--primary);
+      padding: 10px 13px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.84rem;
+      margin-top: 8px;
+    }
+
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      background: var(--surface-alt);
+    }
+
+    /* Online Encrypted Report Lock Screen */
+    .lock-card {
+      max-width: 420px;
+      margin: 48px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .lock-card .lock-icon {
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+    }
+
+    .lock-card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .lock-card p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .lock-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lock-form input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 0.92rem;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+    }
+
+    .lock-form input:focus {
+      border-color: var(--primary);
+    }
+
+    .lock-error {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--danger);
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div id="dragOverlay">
+    <div class="overlay-box">📂 放開滑鼠即可載入週報 .txt 檔案（支援多週合併）</div>
+  </div>
+  <div id="tooltip"></div>
+  <div id="toast"></div>
+
+  <!-- Metric Definition Guide Modal -->
+  <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="guideModalTitle">📖 指標定義與報表解讀說明</h2>
+        <button type="button" id="btnCloseGuide" class="modal-close" title="關閉 (Esc)">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-section">
+          <h3>1. Input / Output / Cache Read 的區別</h3>
+          <ul class="guide-list">
+            <li><span class="legend-dot" style="background:var(--input-color);vertical-align:middle;margin-right:4px;"></span><b>Input（新輸入 / Fresh Input）</b>：這一輪<b>新送進模型、未命中快取</b>的文字（新訊息、剛讀取的檔案、工具回傳結果）。</li>
+            <li><span class="legend-dot" style="background:var(--output-color);vertical-align:middle;margin-right:4px;"></span><b>Output（模型輸出）</b>：模型這一輪實際生成的內容（包含思考過程 Thinking、工具呼叫指令與最終回覆）。</li>
+            <li><span class="legend-dot" style="background:var(--cache-color);vertical-align:middle;margin-right:4px;"></span><b>Cache Read（快取讀取）</b>：AI 沒有長期記憶，每輪對話都需重讀先前上下文；系統將前面已讀過、<b>直接從快取重用</b>的部分記為 Cache Read。對話越長，此項數值會越顯著。</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h3>2. 為什麼只打一個 <code>hi</code> 也會耗用 ~15K～20K？</h3>
+          <p>這不是 Cache 造成的，而是 AI Agent 工具的<b>「開局固定底稿」</b>。即使只輸入 1 個字，系統背後仍會自動附帶系統提示詞、可用工具規格、全域規則與技能清單：</p>
+          <ul class="guide-list" style="margin-top:6px;">
+            <li><b>第 1 輪（新開對話）</b>：尚未建立快取，這包底稿會算進 <b>Input（Fresh）</b>。</li>
+            <li><b>第 2 輪起</b>：底稿已進入快取，後續輪次即轉為低價的 <b>Cache Read</b>。</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h3>3. Cache Read 會計費嗎？三者相對成本</h3>
+          <p><b>會計費，但單價遠低於一般 Input（約打 1 折 ~ 2.5 折）</b>；若是訂閱／額度制平台，計入 Cool-down 配額的主力也是 <b>Input + Output（淨耗用）</b>。</p>
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th>項目</th>
+                <th>相對單價（Input = 1x）</th>
+                <th>實務意義</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><b>Output</b></td><td><b>約 3x ~ 5x</b></td><td>單價最高，決定主要成本</td></tr>
+              <tr><td><b>Input (Fresh)</b></td><td><b>1x（標準價）</b></td><td>未命中快取的新增輸入</td></tr>
+              <tr><td><b>Cache Read</b></td><td><b>約 0.1x ~ 0.25x</b></td><td>命中快取大幅折價，節省重複計費</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="guide-section">
+          <h3>4. 向主管回報／估預算時該選哪個口徑？</h3>
+          <ul class="guide-list">
+            <li><b>淨耗用 (Input + Output)（預設推薦）</b>：最貼近真實費用與配額消耗，避免將重複重讀的快取灌水導致高估預算。</li>
+            <li><b>總處理量 (含 Cache Read)</b>：反映模型實際吞吐的總上下文規模，可搭配「快取覆蓋率」向主管說明節費效益。</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h3>5. 快取覆蓋率（Cache Hit Rate）怎麼解讀？</h3>
+          <p>計算方式：<code>Cache Read ÷ (Input + Cache Read)</code>。此指標屬於<b>區間型效率指標</b>，並非越高越好：</p>
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th>覆蓋率區間</th>
+                <th>常見工作樣態</th>
+                <th>建議判讀</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><b>60% ~ 85%</b></td><td>健康黃金區間</td><td>專注於同一任務連續推進、吃滿快取紅利，換任務時適時開新對話或 <code>/compact</code>。</td></tr>
+              <tr><td><b>&lt; 40%</b></td><td>偏低</td><td>多為短平快一問一答（正常），或同任務頻繁重開對話／間隔過久導致快取過期（較耗 Fresh Input）。</td></tr>
+              <tr><td><b>&gt; 90%</b></td><td>過高（需留意）</td><td>單一對話可能拖太長未清理，容易造成回覆變慢與上下文雜訊累積，建議適時壓縮或另開新局。</td></tr>
+            </tbody>
+          </table>
+          <div class="guide-callout">
+            <b>判讀心法：</b>看效率時建議同時觀察「<b>快取覆蓋率落在 60%～85%</b>」＋「<b>單次均耗穩定精簡</b>」，代表工作節奏連貫、指令明確且有效節省重複計費。
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCloseGuideFooter" class="primary">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="title-group">
+        <h1>
+          📊 Token Usage 檢視器
+          <span class="title-badge">免安裝 · 離線 0 Token</span>
+        </h1>
+        <p>拖曳單週或多週 <code>YYYYWKWW.txt</code> 即可即時結算用量、Model 佔比與每日趨勢</p>
+      </div>
+      <div class="actions">
+        <input type="file" id="fileInput" accept=".txt,.csv" multiple class="hidden" />
+        <button id="btnPick" class="primary">📂 選擇檔案</button>
+        <button id="btnCopy" disabled>📋 複製主管摘要</button>
+        <button id="btnExport" disabled>📥 匯出彙總 CSV</button>
+        <button id="btnTheme" title="切換深色／淺色模式">🌓 主題</button>
+      </div>
+    </header>
+
+    <!-- Initial Drop Zone -->
+    <section id="emptyDropZone" class="drop-zone">
+      <div class="drop-zone-icon">📁</div>
+      <h2>將 <code>2026WK53.txt</code> 拖曳到這裡，或點擊選擇檔案</h2>
+      <p>支援一次選取多週檔案合併分析（例如整月或整季報表）· 所有資料僅在瀏覽器本機運算，不上傳任何伺服器</p>
+    </section>
+
+    <!-- Online Encrypted Report Lock Screen -->
+    <section id="lockScreen" class="lock-card hidden">
+      <div class="lock-icon">🔐</div>
+      <h2>Token Usage 線上報表</h2>
+      <p id="lockSub">此報表已加密保護，請輸入通關密碼以檢視圖表</p>
+      <form id="lockForm" class="lock-form">
+        <input type="password" id="lockPassInput" placeholder="請輸入密碼" autocomplete="current-password" required />
+        <button type="submit" id="btnUnlock" class="primary">解鎖</button>
+      </form>
+      <div id="lockError" class="lock-error"></div>
+    </section>
+
+    <!-- Dashboard -->
+    <main id="dashboard" class="hidden">
+      <!-- Loaded files bar -->
+      <section id="compactDropZone" class="drop-zone compact" title="點擊或拖曳可繼續追加其他週的檔案">
+        <div class="file-chips" id="fileChips"></div>
+        <div style="display:flex; gap:8px;">
+          <button id="btnAddMore" type="button">➕ 追加檔案</button>
+          <button id="btnClear" type="button">🗑️ 清除</button>
+        </div>
+      </section>
+
+      <!-- Controls -->
+      <section class="controls-bar">
+        <div class="control-group">
+          <span class="control-label">統計口徑：</span>
+          <div class="segmented" id="metricToggle">
+            <button type="button" data-mode="fresh" class="active">淨耗用 (Input + Output)</button>
+            <button type="button" data-mode="total">總處理量 (含 Cache Read)</button>
+          </div>
+          <button type="button" id="btnMetricGuide" class="help-btn" title="查看 Input / Output / Cache Read 與快取覆蓋率定義說明">❓ 定義說明</button>
+        </div>
+        <div class="control-group">
+          <span class="control-label">Model 篩選：</span>
+          <select id="modelFilter">
+            <option value="ALL">全部 Model</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- KPI Cards -->
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <!-- Full-width Daily Bar Chart -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">每日用量趨勢（長條圖）</div>
+            <div class="card-subtitle" id="dailyChartSub">依日期 (YYYY/MM/DD) 堆疊統計</div>
+          </div>
+          <div class="card-header-right">
+            <div class="legend" id="dailyLegend"></div>
+            <button type="button" id="btnDailyWrap" class="toggle-btn active" title="切換每行最多顯示兩週（14 天）自動換行，或單行連續展開">📐 每行兩週：開</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="dailyChartWrap"></div>
+      </section>
+
+      <!-- Dual Donut Charts: Fresh vs Total -->
+      <section class="donut-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">各 Model 淨耗用佔比（圓餅圖）</div>
+              <div class="card-subtitle">Input + Output（真實計費與配額主力）</div>
+            </div>
+          </div>
+          <div class="donut-layout" id="donutFreshWrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">各 Model 總處理量佔比（圓餅圖）</div>
+              <div class="card-subtitle">Input + Output + Cache Read（含快取總吞吐量）</div>
+            </div>
+          </div>
+          <div class="donut-layout" id="donutTotalWrap"></div>
+        </div>
+      </section>
+
+      <!-- Tables -->
+      <section class="tables-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">各 Model 彙總明細</div>
+              <div class="card-subtitle">點擊表頭可排序</div>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table id="modelTable">
+              <thead>
+                <tr>
+                  <th data-key="model">Model</th>
+                  <th data-key="calls">呼叫次數</th>
+                  <th data-key="input">Input</th>
+                  <th data-key="output">Output</th>
+                  <th data-key="fresh">淨耗用 (Fresh)</th>
+                  <th data-key="cache">Cache Read</th>
+                  <th data-key="avgFresh">單次均耗</th>
+                  <th data-key="share">佔比</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">每日彙總明細</div>
+              <div class="card-subtitle">日期格式：YYYY/MM/DD · 點擊表頭可排序</div>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table id="dailyTable">
+              <thead>
+                <tr>
+                  <th data-key="date">日期</th>
+                  <th data-key="weekday">星期</th>
+                  <th data-key="calls">呼叫次數</th>
+                  <th data-key="input">Input</th>
+                  <th data-key="output">Output</th>
+                  <th data-key="fresh">淨耗用 (Fresh)</th>
+                  <th data-key="cache">Cache Read</th>
+                  <th data-key="share">佔比</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="footer-note">
+      Token Guard Weekly Log Viewer · 支援標準格式 <code>timestamp,model,input,cache_read,output</code>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // State
+      const state = {
+        files: [], // [{ name, rows: [{ ts, date, hour, model, input, cache, output, fresh, total }] }]
+        metricMode: "fresh", // "fresh" | "total"
+        modelFilter: "ALL",
+        dailyWrapMode: true, // true: wrap every 14 days (2 weeks) | false: single continuous row
+        modelSort: { key: "fresh", dir: "desc" },
+        dailySort: { key: "date", dir: "asc" },
+      };
+
+      const PALETTE = [
+        "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6",
+        "#ec4899", "#06b6d4", "#f97316", "#6366f1",
+        "#14b8a6", "#ef4444"
+      ];
+
+      const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+
+      // DOM refs
+      const fileInput = document.getElementById("fileInput");
+      const emptyDropZone = document.getElementById("emptyDropZone");
+      const compactDropZone = document.getElementById("compactDropZone");
+      const dashboard = document.getElementById("dashboard");
+      const fileChips = document.getElementById("fileChips");
+      const modelFilter = document.getElementById("modelFilter");
+      const metricToggle = document.getElementById("metricToggle");
+      const kpiGrid = document.getElementById("kpiGrid");
+      const dailyChartWrap = document.getElementById("dailyChartWrap");
+      const dailyChartSub = document.getElementById("dailyChartSub");
+      const dailyLegend = document.getElementById("dailyLegend");
+      const btnDailyWrap = document.getElementById("btnDailyWrap");
+      const donutFreshWrap = document.getElementById("donutFreshWrap");
+      const donutTotalWrap = document.getElementById("donutTotalWrap");
+      const btnCopy = document.getElementById("btnCopy");
+      const btnExport = document.getElementById("btnExport");
+      const tooltip = document.getElementById("tooltip");
+      const toast = document.getElementById("toast");
+      const dragOverlay = document.getElementById("dragOverlay");
+
+      // Formatting helpers
+      function fmtCompact(n) {
+        if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+        return String(Math.round(n));
+      }
+
+      function fmtInt(n) {
+        return Math.round(n).toLocaleString("en-US");
+      }
+
+      function fmtPct(ratio) {
+        return (ratio * 100).toFixed(1) + "%";
+      }
+
+      function normalizeDate(rawDate) {
+        // Ensure YYYY/MM/DD
+        const m = rawDate.trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (!m) return rawDate.trim();
+        return `${m[1]}/${m[2].padStart(2, "0")}/${m[3].padStart(2, "0")}`;
+      }
+
+      function getWeekday(ymd) {
+        const parts = ymd.split("/").map(Number);
+        if (parts.length !== 3) return "";
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return isNaN(d.getTime()) ? "" : "週" + WEEKDAYS[d.getDay()];
+      }
+
+      function formatYmd(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getDate()).padStart(2, "0");
+        return `${y}/${m}/${d}`;
+      }
+
+      function getIsoWeekTag(ymd) {
+        const parts = ymd.split("/").map(Number);
+        if (parts.length !== 3) return "";
+        const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        if (isNaN(d.getTime())) return "";
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        return `${d.getUTCFullYear()}WK${String(weekNo).padStart(2, "0")}`;
+      }
+
+      function buildContinuousDates(byDateMap) {
+        const activeKeys = Array.from(byDateMap.keys()).sort();
+        if (!activeKeys.length) return [];
+
+        const firstParts = activeKeys[0].split("/").map(Number);
+        const lastParts = activeKeys[activeKeys.length - 1].split("/").map(Number);
+        const start = new Date(firstParts[0], firstParts[1] - 1, firstParts[2]);
+        const end = new Date(lastParts[0], lastParts[1] - 1, lastParts[2]);
+        const spanDays = Math.round((end - start) / 86400000);
+
+        // Guard against extreme multi-year gaps (> 180 days)
+        if (isNaN(spanDays) || spanDays < 0 || spanDays > 180) {
+          return activeKeys.map(k => byDateMap.get(k));
+        }
+
+        const result = [];
+        for (let i = 0; i <= spanDays; i++) {
+          const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          const ymd = formatYmd(cur);
+          if (byDateMap.has(ymd)) {
+            result.push(byDateMap.get(ymd));
+          } else {
+            result.push({
+              date: ymd,
+              weekday: "週" + WEEKDAYS[cur.getDay()],
+              calls: 0, input: 0, output: 0, cache: 0, fresh: 0, total: 0,
+              metric: 0, share: 0,
+            });
+          }
+        }
+        return result;
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+
+      // Tooltip helpers
+      function showTooltip(e, html) {
+        tooltip.innerHTML = html;
+        tooltip.style.opacity = "1";
+        moveTooltip(e);
+      }
+
+      function moveTooltip(e) {
+        const pad = 14;
+        const rect = tooltip.getBoundingClientRect();
+        let x = e.clientX + pad;
+        let y = e.clientY + pad;
+        if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+        if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+        tooltip.style.left = Math.max(8, x) + "px";
+        tooltip.style.top = Math.max(8, y) + "px";
+      }
+
+      function hideTooltip() {
+        tooltip.style.opacity = "0";
+      }
+
+      // CSV Parser
+      function parseTxtContent(text) {
+        const lines = text.split(/\r?\n/);
+        const rows = [];
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          if (line.toLowerCase().startsWith("timestamp,")) continue;
+          const cols = line.split(",");
+          if (cols.length < 5) continue;
+
+          const ts = cols[0].trim();
+          const model = cols[1].trim() || "unknown";
+          const input = parseInt(cols[2], 10);
+          const cache = parseInt(cols[3], 10);
+          const output = parseInt(cols[4], 10);
+          if ([input, cache, output].some(Number.isNaN)) continue;
+
+          const tsParts = ts.split(/\s+/);
+          const date = normalizeDate(tsParts[0] || "");
+          let hour = 0;
+          if (tsParts[1]) {
+            const h = parseInt(tsParts[1].split(":")[0], 10);
+            if (!Number.isNaN(h) && h >= 0 && h <= 23) hour = h;
+          }
+
+          rows.push({
+            ts,
+            date,
+            hour,
+            model,
+            input,
+            cache,
+            output,
+            fresh: input + output,
+            total: input + cache + output,
+          });
+        }
+        return rows;
+      }
+
+      async function handleFiles(fileList) {
+        const arr = Array.from(fileList || []);
+        if (!arr.length) return;
+        let addedCount = 0;
+
+        for (const file of arr) {
+          const text = await file.text();
+          const rows = parseTxtContent(text);
+          if (!rows.length) {
+            showToast(`⚠️ ${file.name} 沒有可解析的資料列`);
+            continue;
+          }
+          // Replace if same filename already loaded
+          const idx = state.files.findIndex(f => f.name === file.name);
+          if (idx >= 0) {
+            state.files[idx] = { name: file.name, rows };
+          } else {
+            state.files.push({ name: file.name, rows });
+          }
+          addedCount++;
+        }
+
+        if (addedCount > 0) {
+          syncModelFilterOptions();
+          render();
+          showToast(`✅ 已載入 ${addedCount} 個檔案`);
+        }
+      }
+
+      function getAllRows() {
+        const all = [];
+        for (const f of state.files) {
+          for (const r of f.rows) all.push(r);
+        }
+        return all;
+      }
+
+      function getFilteredRows() {
+        const all = getAllRows();
+        if (state.modelFilter === "ALL") return all;
+        return all.filter(r => r.model === state.modelFilter);
+      }
+
+      function syncModelFilterOptions() {
+        const models = Array.from(new Set(getAllRows().map(r => r.model))).sort();
+        const prev = state.modelFilter;
+        modelFilter.innerHTML = `<option value="ALL">全部 Model (${models.length})</option>` +
+          models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+        if (models.includes(prev)) {
+          modelFilter.value = prev;
+        } else {
+          state.modelFilter = "ALL";
+          modelFilter.value = "ALL";
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+      }
+
+      function aggregate(rows) {
+        let totalCalls = 0, totalInput = 0, totalOutput = 0, totalCache = 0, totalFresh = 0, totalAll = 0;
+        const byDate = new Map();
+        const byModel = new Map();
+
+        for (const r of rows) {
+          const c = r.calls || 1;
+          totalCalls += c;
+          totalInput += r.input;
+          totalOutput += r.output;
+          totalCache += r.cache;
+          totalFresh += r.fresh;
+          totalAll += r.total;
+
+          if (!byDate.has(r.date)) {
+            byDate.set(r.date, {
+              date: r.date,
+              weekday: getWeekday(r.date),
+              calls: 0, input: 0, output: 0, cache: 0, fresh: 0, total: 0
+            });
+          }
+          const d = byDate.get(r.date);
+          d.calls += c;
+          d.input += r.input;
+          d.output += r.output;
+          d.cache += r.cache;
+          d.fresh += r.fresh;
+          d.total += r.total;
+
+          if (!byModel.has(r.model)) {
+            byModel.set(r.model, {
+              model: r.model,
+              calls: 0, input: 0, output: 0, cache: 0, fresh: 0, total: 0
+            });
+          }
+          const m = byModel.get(r.model);
+          m.calls += c;
+          m.input += r.input;
+          m.output += r.output;
+          m.cache += r.cache;
+          m.fresh += r.fresh;
+          m.total += r.total;
+        }
+
+        const activeDates = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+        const dates = buildContinuousDates(byDate);
+        const models = Array.from(byModel.values());
+        const denom = state.metricMode === "fresh" ? totalFresh : totalAll;
+
+        for (const d of dates) {
+          d.metric = state.metricMode === "fresh" ? d.fresh : d.total;
+          d.share = denom > 0 ? d.metric / denom : 0;
+        }
+        for (const m of models) {
+          m.metric = state.metricMode === "fresh" ? m.fresh : m.total;
+          m.avgFresh = m.calls > 0 ? m.fresh / m.calls : 0;
+          m.share = denom > 0 ? m.metric / denom : 0;
+        }
+
+        const peakDay = activeDates.reduce((best, cur) => (!best || cur.metric > best.metric ? cur : best), null);
+
+        return {
+          calls: totalCalls,
+          totalInput,
+          totalOutput,
+          totalCache,
+          totalFresh,
+          totalAll,
+          denom,
+          activeDates,
+          dates,
+          models,
+          peakDay,
+          dateRange: dates.length ? `${dates[0].date} ~ ${dates[dates.length - 1].date}` : "-",
+        };
+      }
+
+      // Renderers
+      function renderFileChips() {
+        fileChips.innerHTML = state.files.map((f, i) => {
+          const callCount = f.rows.reduce((s, r) => s + (r.calls || 1), 0);
+          return `
+          <span class="chip">
+            📄 ${escapeHtml(f.name)}
+            <small>(${fmtInt(callCount)} 筆)</small>
+            <button type="button" data-remove="${i}" title="移除此檔案">×</button>
+          </span>
+        `;
+        }).join("");
+
+        fileChips.querySelectorAll("button[data-remove]").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.dataset.remove);
+            state.files.splice(idx, 1);
+            syncModelFilterOptions();
+            render();
+          });
+        });
+      }
+
+      function renderKPIs(agg) {
+        const cacheHitRate = (agg.totalInput + agg.totalCache) > 0
+          ? agg.totalCache / (agg.totalInput + agg.totalCache) : 0;
+        const outputRatio = agg.totalFresh > 0 ? agg.totalOutput / agg.totalFresh : 0;
+        const avgPerCall = agg.calls > 0 ? agg.totalFresh / agg.calls : 0;
+        const avgPerActiveDay = agg.activeDates.length > 0 ? agg.denom / agg.activeDates.length : 0;
+
+        const cards = [
+          {
+            label: "總淨耗用 (Input + Output)",
+            value: fmtCompact(agg.totalFresh),
+            sub: `精確值：${fmtInt(agg.totalFresh)} tokens`,
+            accent: "#2563eb",
+          },
+          {
+            label: "Input / Output 拆解",
+            value: `${fmtCompact(agg.totalInput)} / ${fmtCompact(agg.totalOutput)}`,
+            sub: `Output 佔淨耗用 ${fmtPct(outputRatio)}`,
+            accent: "#10b981",
+          },
+          {
+            label: "Cache Read (快取讀取)",
+            value: fmtCompact(agg.totalCache),
+            sub: `快取覆蓋率 ${fmtPct(cacheHitRate)} · 總量 ${fmtCompact(agg.totalAll)}`,
+            accent: "#f59e0b",
+          },
+          {
+            label: "總呼叫次數 (API Calls)",
+            value: fmtInt(agg.calls),
+            sub: `平均每次淨耗用 ${fmtCompact(avgPerCall)}`,
+            accent: "#8b5cf6",
+          },
+          {
+            label: "統計區間與活躍天數",
+            value: `${agg.activeDates.length} / ${agg.dates.length} 天`,
+            sub: `${agg.dateRange} · 活躍日均 ${fmtCompact(avgPerActiveDay)}`,
+            accent: "#06b6d4",
+          },
+          {
+            label: "最高峰日期 (Peak Day)",
+            value: agg.peakDay ? agg.peakDay.date : "-",
+            sub: agg.peakDay
+              ? `${agg.peakDay.weekday} · ${fmtCompact(agg.peakDay.metric)} (${fmtInt(agg.peakDay.calls)} 次)`
+              : "無資料",
+            accent: "#ef4444",
+          },
+        ];
+
+        kpiGrid.innerHTML = cards.map(c => `
+          <div class="kpi-card" style="--kpi-accent:${c.accent}">
+            <div class="kpi-label">${c.label}</div>
+            <div class="kpi-value">${c.value}</div>
+            <div class="kpi-sub">${c.sub}</div>
+          </div>
+        `).join("");
+      }
+
+      function renderDailyBarChart(agg) {
+        const showCache = state.metricMode === "total";
+        const wrapMode = state.dailyWrapMode;
+
+        btnDailyWrap.classList.toggle("active", wrapMode);
+        btnDailyWrap.textContent = wrapMode ? "📐 每行兩週：開" : "📐 每行兩週：關";
+        dailyChartSub.textContent = wrapMode
+          ? "依日期 (YYYY/MM/DD) 堆疊統計 · 固定日寬，每行最多 2 週（14 天）自動換行"
+          : "依日期 (YYYY/MM/DD) 堆疊統計 · 固定日寬，單行連續展開";
+
+        dailyLegend.innerHTML = `
+          <span class="legend-item"><span class="legend-dot" style="background:var(--input-color)"></span>Input</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--output-color)"></span>Output</span>
+          ${showCache ? `<span class="legend-item"><span class="legend-dot" style="background:var(--cache-color)"></span>Cache Read</span>` : ""}
+        `;
+
+        const data = agg.dates;
+        if (!data.length) {
+          dailyChartWrap.innerHTML = `<p style="color:var(--text-muted);padding:24px;text-align:center;">無符合條件的資料</p>`;
+          return;
+        }
+
+        const DAYS_PER_ROW = 14;
+        const FIXED_STEP = 84;
+        const FIXED_BAR_W = 44;
+        const maxVal = Math.max(...data.map(d => d.metric), 1);
+        dailyChartWrap.innerHTML = "";
+        const containerW = Math.max(360, dailyChartWrap.clientWidth || 1240);
+        const peakDate = agg.peakDay ? agg.peakDay.date : null;
+
+        function buildRowSvg(sliceData, startIdx, compactHeight) {
+          const height = compactHeight ? 235 : 270;
+          const padL = 56, padR = 16, padT = 24, padB = 50;
+          const plotH = height - padT - padB;
+          const step = FIXED_STEP;
+          const barW = FIXED_BAR_W;
+          const contentW = padL + padR + sliceData.length * step;
+          const width = Math.max(containerW, contentW);
+          const yTicks = 4;
+
+          let gridSvg = "";
+          for (let i = 0; i <= yTicks; i++) {
+            const v = (maxVal / yTicks) * i;
+            const y = padT + plotH - (plotH * i) / yTicks;
+            gridSvg += `
+              <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${i === 0 ? "" : "3 3"}" />
+              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11">${fmtCompact(v)}</text>
+            `;
+          }
+
+          let barsSvg = "";
+          sliceData.forEach((d, localIdx) => {
+            const globalIdx = startIdx + localIdx;
+            const cx = padL + step * localIdx + step / 2;
+            const x = cx - barW / 2;
+            const hInput = (d.input / maxVal) * plotH;
+            const hOutput = (d.output / maxVal) * plotH;
+            const hCache = showCache ? (d.cache / maxVal) * plotH : 0;
+
+            let curY = padT + plotH;
+            const yInput = curY - hInput; curY = yInput;
+            const yOutput = curY - hOutput; curY = yOutput;
+            const yCache = curY - hCache; curY = yCache;
+
+            const isPeak = peakDate && d.date === peakDate;
+            const isWeekend = d.weekday === "週六" || d.weekday === "週日";
+            const isEmpty = d.calls === 0;
+
+            barsSvg += `
+              <g class="bar-group" data-idx="${globalIdx}">
+                ${isWeekend ? `<rect x="${padL + step * localIdx}" y="${padT}" width="${step}" height="${plotH}" fill="var(--text-muted)" opacity="0.06" />` : ""}
+                <rect x="${padL + step * localIdx}" y="${padT}" width="${step}" height="${plotH}" fill="transparent" />
+                ${isEmpty
+                  ? `<rect x="${x}" y="${padT + plotH - 2}" width="${barW}" height="2" fill="var(--border)" rx="1" />`
+                  : `<rect x="${x}" y="${yInput}" width="${barW}" height="${Math.max(0, hInput)}" fill="var(--input-color)" rx="2" />
+                     <rect x="${x}" y="${yOutput}" width="${barW}" height="${Math.max(0, hOutput)}" fill="var(--output-color)" rx="2" />
+                     ${showCache ? `<rect x="${x}" y="${yCache}" width="${barW}" height="${Math.max(0, hCache)}" fill="var(--cache-color)" rx="2" />` : ""}`
+                }
+                <text x="${cx}" y="${Math.max(12, curY - 6)}" text-anchor="middle" fill="${isPeak ? "var(--danger)" : (isEmpty ? "var(--border)" : "var(--text-muted)")}" font-size="10.5" font-weight="${isPeak ? "700" : "500"}">
+                  ${isEmpty ? "0" : (isPeak ? "★ " : "") + fmtCompact(d.metric)}
+                </text>
+                <text x="${cx}" y="${padT + plotH + 16}" text-anchor="middle" fill="${isEmpty ? "var(--text-muted)" : "var(--text)"}" font-size="10.5" font-weight="${isEmpty ? "400" : "600"}">${d.date}</text>
+                <text x="${cx}" y="${padT + plotH + 31}" text-anchor="middle" fill="${isWeekend ? "var(--danger)" : "var(--text-muted)"}" font-size="10" opacity="${isWeekend ? "0.75" : "1"}">${d.weekday}</text>
+              </g>
+            `;
+          });
+
+          return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${gridSvg}${barsSvg}</svg>`;
+        }
+
+        if (wrapMode && data.length > DAYS_PER_ROW) {
+          const chunksHtml = [];
+          for (let start = 0; start < data.length; start += DAYS_PER_ROW) {
+            const slice = data.slice(start, start + DAYS_PER_ROW);
+            const firstWk = getIsoWeekTag(slice[0].date);
+            const lastWk = getIsoWeekTag(slice[slice.length - 1].date);
+            const wkLabel = firstWk && lastWk ? (firstWk === lastWk ? firstWk : `${firstWk} ~ ${lastWk}`) : "";
+            const rowSum = slice.reduce((acc, d) => acc + d.metric, 0);
+            const rowCalls = slice.reduce((acc, d) => acc + d.calls, 0);
+            chunksHtml.push(`
+              <div class="chart-row-block">
+                <div class="chart-row-label">
+                  <span><b>${slice[0].date} ~ ${slice[slice.length - 1].date}</b>${wkLabel ? ` (${wkLabel})` : ""}</span>
+                  <span>區段小計：<b>${fmtCompact(rowSum)}</b> · ${fmtInt(rowCalls)} 次呼叫</span>
+                </div>
+                ${buildRowSvg(slice, start, true)}
+              </div>
+            `);
+          }
+          dailyChartWrap.innerHTML = chunksHtml.join("");
+        } else {
+          dailyChartWrap.innerHTML = buildRowSvg(data, 0, false);
+        }
+
+        dailyChartWrap.querySelectorAll(".bar-group").forEach(g => {
+          const d = data[Number(g.dataset.idx)];
+          g.addEventListener("mouseenter", (e) => {
+            showTooltip(e, `
+              <div class="tt-title">${d.date} (${d.weekday})</div>
+              <div class="tt-row"><span>呼叫次數</span><b>${fmtInt(d.calls)} 次</b></div>
+              <div class="tt-row"><span>淨耗用 (Fresh)</span><b>${fmtInt(d.fresh)}</b></div>
+              <div class="tt-row"><span>Input</span><span>${fmtInt(d.input)}</span></div>
+              <div class="tt-row"><span>Output</span><span>${fmtInt(d.output)}</span></div>
+              <div class="tt-row"><span>Cache Read</span><span>${fmtInt(d.cache)}</span></div>
+              <div class="tt-row"><span>佔比</span><b>${fmtPct(d.share)}</b></div>
+            `);
+          });
+          g.addEventListener("mousemove", moveTooltip);
+          g.addEventListener("mouseleave", hideTooltip);
+        });
+      }
+
+      function renderSingleDonut(targetEl, modelsRaw, denom, valueKey, centerLabel, colorMap) {
+        const models = [...modelsRaw].sort((a, b) => b[valueKey] - a[valueKey]);
+        if (!models.length || denom <= 0) {
+          targetEl.innerHTML = `<p style="color:var(--text-muted);padding:24px;">無資料</p>`;
+          return;
+        }
+
+        const size = 210;
+        const cx = size / 2, cy = size / 2;
+        const r = 74, strokeW = 28;
+        const circ = 2 * Math.PI * r;
+
+        let offset = 0;
+        let slicesSvg = "";
+
+        models.forEach((m, i) => {
+          const share = denom > 0 ? m[valueKey] / denom : 0;
+          const color = colorMap.get(m.model) || PALETTE[i % PALETTE.length];
+          const dash = share * circ;
+          slicesSvg += `
+            <circle class="donut-slice" data-idx="${i}"
+              cx="${cx}" cy="${cy}" r="${r}"
+              fill="none" stroke="${color}" stroke-width="${strokeW}"
+              stroke-dasharray="${dash} ${circ - dash}"
+              stroke-dashoffset="${-offset}"
+              transform="rotate(-90 ${cx} ${cy})"
+              style="cursor:pointer; transition: stroke-width 0.15s;"
+            />
+          `;
+          offset += dash;
+        });
+
+        const svgHtml = `
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${strokeW}" />
+            ${slicesSvg}
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="700">${fmtCompact(denom)}</text>
+            <text x="${cx}" y="${cy + 15}" text-anchor="middle" fill="var(--text-muted)" font-size="11">${centerLabel}</text>
+          </svg>
+        `;
+
+        const legendHtml = `
+          <div class="donut-legend">
+            ${models.map((m, i) => {
+              const share = denom > 0 ? m[valueKey] / denom : 0;
+              const color = colorMap.get(m.model) || PALETTE[i % PALETTE.length];
+              return `
+                <div class="donut-legend-row" data-idx="${i}">
+                  <div class="donut-model-name">
+                    <span class="legend-dot" style="background:${color}; flex-shrink:0;"></span>
+                    <span>${escapeHtml(m.model)}</span>
+                  </div>
+                  <div class="donut-model-val">
+                    <b>${fmtPct(share)}</b>
+                    <small>${fmtCompact(m[valueKey])} · ${fmtInt(m.calls)} 次</small>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        targetEl.innerHTML = svgHtml + legendHtml;
+
+        const bindHover = (el, idx) => {
+          const m = models[idx];
+          const share = denom > 0 ? m[valueKey] / denom : 0;
+          el.addEventListener("mouseenter", (e) => {
+            showTooltip(e, `
+              <div class="tt-title">${escapeHtml(m.model)}</div>
+              <div class="tt-row"><span>${centerLabel}佔比</span><b>${fmtPct(share)}</b></div>
+              <div class="tt-row"><span>呼叫次數</span><b>${fmtInt(m.calls)} 次</b></div>
+              <div class="tt-row"><span>淨耗用 (Fresh)</span><b>${fmtInt(m.fresh)}</b></div>
+              <div class="tt-row"><span>Input / Output</span><span>${fmtCompact(m.input)} / ${fmtCompact(m.output)}</span></div>
+              <div class="tt-row"><span>Cache Read</span><span>${fmtInt(m.cache)}</span></div>
+              <div class="tt-row"><span>總處理量</span><b>${fmtInt(m.total)}</b></div>
+            `);
+          });
+          el.addEventListener("mousemove", moveTooltip);
+          el.addEventListener("mouseleave", hideTooltip);
+        };
+
+        targetEl.querySelectorAll(".donut-slice").forEach(el => bindHover(el, Number(el.dataset.idx)));
+        targetEl.querySelectorAll(".donut-legend-row").forEach(el => bindHover(el, Number(el.dataset.idx)));
+      }
+
+      function renderDonutChart(agg) {
+        // Assign consistent colors per model across both donuts
+        const colorMap = new Map();
+        [...agg.models].sort((a, b) => b.fresh - a.fresh).forEach((m, i) => {
+          colorMap.set(m.model, PALETTE[i % PALETTE.length]);
+        });
+        renderSingleDonut(donutFreshWrap, agg.models, agg.totalFresh, "fresh", "總淨耗用", colorMap);
+        renderSingleDonut(donutTotalWrap, agg.models, agg.totalAll, "total", "總處理量", colorMap);
+      }
+
+      function sortList(list, sortCfg) {
+        const { key, dir } = sortCfg;
+        const mul = dir === "asc" ? 1 : -1;
+        return [...list].sort((a, b) => {
+          if (typeof a[key] === "string") return a[key].localeCompare(b[key]) * mul;
+          return (a[key] - b[key]) * mul;
+        });
+      }
+
+      function renderModelTable(agg) {
+        const tbody = document.querySelector("#modelTable tbody");
+        const tfoot = document.querySelector("#modelTable tfoot");
+        const sorted = sortList(agg.models, state.modelSort);
+
+        tbody.innerHTML = sorted.map(m => `
+          <tr>
+            <td><b>${escapeHtml(m.model)}</b></td>
+            <td>${fmtInt(m.calls)}</td>
+            <td>${fmtInt(m.input)}</td>
+            <td>${fmtInt(m.output)}</td>
+            <td><b>${fmtInt(m.fresh)}</b></td>
+            <td>${fmtInt(m.cache)}</td>
+            <td>${fmtCompact(m.avgFresh)}</td>
+            <td>
+              <span class="share-bar-wrap">
+                <span class="share-bar"><span class="share-bar-fill" style="width:${(m.share * 100).toFixed(1)}%"></span></span>
+                ${fmtPct(m.share)}
+              </span>
+            </td>
+          </tr>
+        `).join("");
+
+        const avgTotal = agg.calls > 0 ? agg.totalFresh / agg.calls : 0;
+        tfoot.innerHTML = `
+          <tr>
+            <td>合計 (${agg.models.length} 個 Model)</td>
+            <td>${fmtInt(agg.calls)}</td>
+            <td>${fmtInt(agg.totalInput)}</td>
+            <td>${fmtInt(agg.totalOutput)}</td>
+            <td>${fmtInt(agg.totalFresh)}</td>
+            <td>${fmtInt(agg.totalCache)}</td>
+            <td>${fmtCompact(avgTotal)}</td>
+            <td>100.0%</td>
+          </tr>
+        `;
+      }
+
+      function renderDailyTable(agg) {
+        const tbody = document.querySelector("#dailyTable tbody");
+        const tfoot = document.querySelector("#dailyTable tfoot");
+        const sorted = sortList(agg.dates, state.dailySort);
+
+        tbody.innerHTML = sorted.map(d => {
+          const isPeak = agg.peakDay && d.date === agg.peakDay.date;
+          const isEmpty = d.calls === 0;
+          return `
+            <tr style="${isEmpty ? "opacity:0.5;" : ""}">
+              <td><b>${d.date}</b>${isPeak ? ' <span style="color:var(--danger);font-size:0.75rem;">★ Peak</span>' : ""}${isEmpty ? ' <span style="color:var(--text-muted);font-size:0.75rem;">未使用</span>' : ""}</td>
+              <td>${d.weekday}</td>
+              <td>${fmtInt(d.calls)}</td>
+              <td>${fmtInt(d.input)}</td>
+              <td>${fmtInt(d.output)}</td>
+              <td><b>${fmtInt(d.fresh)}</b></td>
+              <td>${fmtInt(d.cache)}</td>
+              <td>
+                <span class="share-bar-wrap">
+                  <span class="share-bar"><span class="share-bar-fill" style="width:${(d.share * 100).toFixed(1)}%"></span></span>
+                  ${fmtPct(d.share)}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        tfoot.innerHTML = `
+          <tr>
+            <td>合計 (活躍 ${agg.activeDates.length} / 共 ${agg.dates.length} 天)</td>
+            <td>-</td>
+            <td>${fmtInt(agg.calls)}</td>
+            <td>${fmtInt(agg.totalInput)}</td>
+            <td>${fmtInt(agg.totalOutput)}</td>
+            <td>${fmtInt(agg.totalFresh)}</td>
+            <td>${fmtInt(agg.totalCache)}</td>
+            <td>100.0%</td>
+          </tr>
+        `;
+      }
+
+      function render() {
+        const hasFiles = state.files.length > 0;
+        emptyDropZone.classList.toggle("hidden", hasFiles);
+        dashboard.classList.toggle("hidden", !hasFiles);
+        btnCopy.disabled = !hasFiles;
+        btnExport.disabled = !hasFiles;
+        if (!hasFiles) return;
+
+        renderFileChips();
+        const agg = aggregate(getFilteredRows());
+        renderKPIs(agg);
+        renderDailyBarChart(agg);
+        renderDonutChart(agg);
+        renderModelTable(agg);
+        renderDailyTable(agg);
+      }
+
+      // Copy Management Summary
+      function buildManagementSummary() {
+        const agg = aggregate(getFilteredRows());
+        const fileList = state.files.map(f => f.name).join(", ");
+        const modelsSorted = [...agg.models].sort((a, b) => b.fresh - a.fresh);
+        const cacheHit = (agg.totalInput + agg.totalCache) > 0
+          ? fmtPct(agg.totalCache / (agg.totalInput + agg.totalCache)) : "0.0%";
+
+        const lines = [
+          `【AI Token 使用量統計報告】`,
+          `統計區間：${agg.dateRange}（活躍 ${agg.activeDates.length} 天 / 區間共 ${agg.dates.length} 天）`,
+          `資料來源：${fileList}`,
+          state.modelFilter !== "ALL" ? `篩選 Model：${state.modelFilter}` : null,
+          ``,
+          `■ 核心總覽`,
+          `- 總淨耗用 (Input + Output)：${fmtCompact(agg.totalFresh)} (${fmtInt(agg.totalFresh)} tokens)`,
+          `  · Input：${fmtCompact(agg.totalInput)} (${fmtInt(agg.totalInput)})`,
+          `  · Output：${fmtCompact(agg.totalOutput)} (${fmtInt(agg.totalOutput)})`,
+          `- Cache Read：${fmtCompact(agg.totalCache)}（快取覆蓋率 ${cacheHit}）`,
+          `- 總呼叫次數：${fmtInt(agg.calls)} 次（活躍日均 ${fmtCompact(agg.activeDates.length ? agg.totalFresh / agg.activeDates.length : 0)}）`,
+          agg.peakDay ? `- 最高峰日期：${agg.peakDay.date} (${agg.peakDay.weekday})，淨耗用 ${fmtCompact(agg.peakDay.fresh)}（${fmtInt(agg.peakDay.calls)} 次）` : null,
+          ``,
+          `■ 各 Model 耗用佔比（依淨耗用）`,
+          ...modelsSorted.map(m => {
+            const pct = agg.totalFresh > 0 ? fmtPct(m.fresh / agg.totalFresh) : "0.0%";
+            return `- ${m.model}：${fmtCompact(m.fresh)} (${pct}) · ${fmtInt(m.calls)} 次`;
+          }),
+          ``,
+          `■ 每日淨耗用明細`,
+          ...agg.dates.map(d => `- ${d.date} (${d.weekday})：${fmtCompact(d.fresh)}（Input ${fmtCompact(d.input)} / Output ${fmtCompact(d.output)}，${fmtInt(d.calls)} 次）`),
+        ].filter(x => x !== null);
+
+        return lines.join("\n");
+      }
+
+      // Export Summary CSV
+      function exportSummaryCsv() {
+        const agg = aggregate(getFilteredRows());
+        const lines = [
+          "類型,項目,呼叫次數,Input,Output,淨耗用(Fresh),Cache Read,總處理量",
+          ...agg.models.map(m =>
+            `Model,${m.model},${m.calls},${m.input},${m.output},${m.fresh},${m.cache},${m.total}`
+          ),
+          ...agg.dates.map(d =>
+            `Daily,${d.date},${d.calls},${d.input},${d.output},${d.fresh},${d.cache},${d.total}`
+          ),
+          `Total,合計,${agg.calls},${agg.totalInput},${agg.totalOutput},${agg.totalFresh},${agg.totalCache},${agg.totalAll}`
+        ];
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const firstDate = agg.dates.length ? agg.dates[0].date.replace(/\//g, "") : "summary";
+        a.href = url;
+        a.download = `token_usage_summary_${firstDate}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("📥 已匯出彙總 CSV");
+      }
+
+      // Event bindings
+      document.getElementById("btnPick").addEventListener("click", () => fileInput.click());
+      document.getElementById("btnAddMore").addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+      document.getElementById("btnClear").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.files = [];
+        state.modelFilter = "ALL";
+        render();
+      });
+
+      emptyDropZone.addEventListener("click", () => fileInput.click());
+      compactDropZone.addEventListener("click", () => fileInput.click());
+
+      fileInput.addEventListener("change", (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = "";
+      });
+
+      // Global drag & drop
+      let dragDepth = 0;
+      window.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        dragDepth++;
+        dragOverlay.classList.add("visible");
+      });
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("dragleave", () => {
+        dragDepth--;
+        if (dragDepth <= 0) {
+          dragDepth = 0;
+          dragOverlay.classList.remove("visible");
+        }
+      });
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dragOverlay.classList.remove("visible");
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      metricToggle.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.metricMode = btn.dataset.mode;
+          metricToggle.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+          render();
+        });
+      });
+
+      modelFilter.addEventListener("change", () => {
+        state.modelFilter = modelFilter.value;
+        render();
+      });
+
+      btnDailyWrap.addEventListener("click", () => {
+        state.dailyWrapMode = !state.dailyWrapMode;
+        render();
+      });
+
+      btnCopy.addEventListener("click", async () => {
+        const text = buildManagementSummary();
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("📋 已複製主管摘要，可直接貼上至 Teams / Email");
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showToast("📋 已複製主管摘要");
+        }
+      });
+
+      btnExport.addEventListener("click", exportSummaryCsv);
+
+      document.getElementById("btnTheme").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("token_viewer_theme", next);
+      });
+
+      // Restore theme
+      const savedTheme = localStorage.getItem("token_viewer_theme");
+      if (savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+
+      // Table sorting
+      function bindTableSort(tableId, sortObj) {
+        document.querySelectorAll(`#${tableId} thead th[data-key]`).forEach(th => {
+          th.addEventListener("click", () => {
+            const k = th.dataset.key;
+            if (sortObj.key === k) {
+              sortObj.dir = sortObj.dir === "asc" ? "desc" : "asc";
+            } else {
+              sortObj.key = k;
+              sortObj.dir = (k === "date" || k === "model") ? "asc" : "desc";
+            }
+            render();
+          });
+        });
+      }
+      bindTableSort("modelTable", state.modelSort);
+      bindTableSort("dailyTable", state.dailySort);
+
+      // Re-render charts smoothly on window resize
+      let resizeTimer;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.files.length) render();
+        }, 120);
+      });
+
+      // Metric definition guide modal
+      const guideModal = document.getElementById("guideModal");
+      const openGuide = () => guideModal.classList.add("visible");
+      const closeGuide = () => guideModal.classList.remove("visible");
+
+      document.getElementById("btnMetricGuide").addEventListener("click", openGuide);
+      document.getElementById("btnCloseGuide").addEventListener("click", closeGuide);
+      document.getElementById("btnCloseGuideFooter").addEventListener("click", closeGuide);
+      guideModal.addEventListener("click", (e) => {
+        if (e.target === guideModal) closeGuide();
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && guideModal.classList.contains("visible")) closeGuide();
+      });
+
+      // Online Encrypted Bundle Auto-Loader (PBKDF2-SHA256 + AES-256-CBC + HMAC-SHA256)
+      const lockScreen = document.getElementById("lockScreen");
+      const lockSub = document.getElementById("lockSub");
+      const lockForm = document.getElementById("lockForm");
+      const lockPassInput = document.getElementById("lockPassInput");
+      const lockError = document.getElementById("lockError");
+      let encryptedPayload = null;
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function decryptBundle(bundle, password) {
+        const enc = new TextEncoder();
+        const salt = b64ToBytes(bundle.salt);
+        const iv = b64ToBytes(bundle.iv);
+        const mac = b64ToBytes(bundle.mac);
+        const ct = b64ToBytes(bundle.ct);
+
+        const baseKey = await crypto.subtle.importKey(
+          "raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]
+        );
+        const bits = await crypto.subtle.deriveBits(
+          { name: "PBKDF2", salt, iterations: bundle.iter || 120000, hash: "SHA-256" },
+          baseKey,
+          512
+        );
+        const keyBytes = new Uint8Array(bits);
+        const encKeyBytes = keyBytes.slice(0, 32);
+        const macKeyBytes = keyBytes.slice(32, 64);
+
+        const macKey = await crypto.subtle.importKey(
+          "raw", macKeyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+        );
+        const macData = new Uint8Array(salt.length + iv.length + ct.length);
+        macData.set(salt, 0);
+        macData.set(iv, salt.length);
+        macData.set(ct, salt.length + iv.length);
+
+        const ok = await crypto.subtle.verify("HMAC", macKey, mac, macData);
+        if (!ok) throw new Error("INVALID_PASSWORD");
+
+        const aesKey = await crypto.subtle.importKey(
+          "raw", encKeyBytes, { name: "AES-CBC" }, false, ["decrypt"]
+        );
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-CBC", iv }, aesKey, ct);
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+
+      function loadDecryptedData(data) {
+        state.files = (data.files || []).map(f => ({
+          name: f.name,
+          rows: (f.rows || []).map(r => {
+            const input = Number(r.input) || 0;
+            const cache = Number(r.cache) || 0;
+            const output = Number(r.output) || 0;
+            return {
+              ts: r.date,
+              date: normalizeDate(r.date),
+              hour: 0,
+              model: r.model || "unknown",
+              calls: Number(r.calls) || 1,
+              input,
+              cache,
+              output,
+              fresh: input + output,
+              total: input + cache + output,
+            };
+          }),
+        }));
+        lockScreen.classList.add("hidden");
+        const badge = document.querySelector(".title-badge");
+        if (badge && data.updatedAt) {
+          badge.textContent = `☁️ 線上報表 · 更新於 ${data.updatedAt}`;
+        }
+        syncModelFilterOptions();
+        render();
+      }
+
+      async function tryUnlock(password, silent) {
+        if (!encryptedPayload) return;
+        lockError.textContent = "";
+        try {
+          const data = await decryptBundle(encryptedPayload, password);
+          try { sessionStorage.setItem("token_report_pw", password); } catch {}
+          loadDecryptedData(data);
+          if (!silent) showToast("🔓 已解鎖線上報表");
+        } catch (err) {
+          try { sessionStorage.removeItem("token_report_pw"); } catch {}
+          if (!silent) {
+            lockError.textContent = "❌ 密碼錯誤，請重新輸入";
+            lockPassInput.select();
+          }
+        }
+      }
+
+      lockForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pw = lockPassInput.value;
+        if (!pw) return;
+        await tryUnlock(pw, false);
+      });
+
+      async function initOnlineReport() {
+        if (location.protocol !== "http:" && location.protocol !== "https:") return;
+        try {
+          const res = await fetch("./data.enc.json?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) return;
+          encryptedPayload = await res.json();
+          if (!encryptedPayload || !encryptedPayload.ct) return;
+
+          emptyDropZone.classList.add("hidden");
+          lockScreen.classList.remove("hidden");
+          if (encryptedPayload.updatedAt) {
+            lockSub.textContent = `資料最後更新：${encryptedPayload.updatedAt} · 請輸入通關密碼檢視`;
+          }
+          let savedPw = "";
+          try { savedPw = sessionStorage.getItem("token_report_pw") || ""; } catch {}
+          if (savedPw) {
+            await tryUnlock(savedPw, true);
+          } else {
+            lockPassInput.focus();
+          }
+        } catch {
+          // Offline or no remote bundle — fall back to local drag-and-drop mode
+        }
+      }
+
+      initOnlineReport();
+    })();
+  </script>
+</body>
+</html>
