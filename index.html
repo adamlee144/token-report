@@ -863,6 +863,194 @@
       color: var(--danger);
       min-height: 1.2em;
     }
+
+    /* Mobile Responsive (RWD) — Desktop (>768px) remains completely unchanged */
+    @media (max-width: 768px) {
+      body {
+        padding: 12px;
+      }
+
+      .header {
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .title-group h1 {
+        font-size: 1.2rem;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .title-group p {
+        font-size: 0.8rem;
+      }
+
+      .actions {
+        width: 100%;
+      }
+
+      .actions button {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+        text-align: center;
+      }
+
+      .drop-zone {
+        padding: 28px 16px;
+      }
+
+      .drop-zone.compact {
+        padding: 10px 12px;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .controls-bar {
+        padding: 10px 12px;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .control-group {
+        width: 100%;
+        gap: 8px;
+      }
+
+      .segmented {
+        width: 100%;
+        display: flex;
+      }
+
+      .segmented button {
+        flex: 1;
+        padding: 7px 6px;
+        font-size: 0.78rem;
+      }
+
+      #modelFilter {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .kpi-card {
+        padding: 12px 10px 12px 13px;
+      }
+
+      .kpi-label {
+        font-size: 0.73rem;
+        margin-bottom: 4px;
+      }
+
+      .kpi-value {
+        font-size: 1.15rem;
+        word-break: break-word;
+      }
+
+      .kpi-sub {
+        font-size: 0.7rem;
+        line-height: 1.35;
+      }
+
+      .card {
+        padding: 14px 12px;
+        margin-bottom: 14px;
+      }
+
+      .card-header {
+        margin-bottom: 10px;
+      }
+
+      .card-title {
+        font-size: 0.94rem;
+      }
+
+      .card-subtitle {
+        font-size: 0.74rem;
+      }
+
+      .card-header-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .chart-row-label {
+        font-size: 0.72rem;
+        padding: 4px 6px;
+      }
+
+      .donut-grid {
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .donut-layout {
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .donut-legend {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .donut-legend-row {
+        font-size: 0.8rem;
+        padding: 6px;
+      }
+
+      .table-scroll {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      th, td {
+        padding: 8px 8px;
+        font-size: 0.78rem;
+      }
+
+      .modal-backdrop {
+        padding: 10px;
+      }
+
+      .modal-dialog {
+        max-height: 90vh;
+      }
+
+      .modal-header {
+        padding: 12px 14px;
+      }
+
+      .modal-body {
+        padding: 14px;
+        font-size: 0.82rem;
+      }
+
+      .guide-table th, .guide-table td {
+        padding: 6px;
+        font-size: 0.76rem;
+      }
+
+      .lock-card {
+        margin: 24px auto;
+        padding: 24px 18px;
+      }
+
+      .lock-form {
+        flex-direction: column;
+      }
+
+      .lock-form button {
+        width: 100%;
+        padding: 10px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1539,12 +1727,20 @@
       function renderDailyBarChart(agg) {
         const showCache = state.metricMode === "total";
         const wrapMode = state.dailyWrapMode;
+        const isMobile = window.innerWidth <= 768;
 
         btnDailyWrap.classList.toggle("active", wrapMode);
-        btnDailyWrap.textContent = wrapMode ? "📐 每行兩週：開" : "📐 每行兩週：關";
-        dailyChartSub.textContent = wrapMode
-          ? "依日期 (YYYY/MM/DD) 堆疊統計 · 固定日寬，每行最多 2 週（14 天）自動換行"
-          : "依日期 (YYYY/MM/DD) 堆疊統計 · 固定日寬，單行連續展開";
+        if (isMobile) {
+          btnDailyWrap.textContent = wrapMode ? "📐 每行一週：開" : "📐 每行一週：關";
+          dailyChartSub.textContent = wrapMode
+            ? "依日期 (YYYY/MM/DD) 堆疊統計 · 手機每行 1 週（7 天）自動換行"
+            : "依日期 (YYYY/MM/DD) 堆疊統計 · 單行左右滑動展開";
+        } else {
+          btnDailyWrap.textContent = wrapMode ? "📐 每行兩週：開" : "📐 每行兩週：關";
+          dailyChartSub.textContent = wrapMode
+            ? "依日期 (YYYY/MM/DD) 堆疊統計 · 固定日寬，每行最多 2 週（14 天）自動換行"
+            : "依日期 (YYYY/MM/DD) 堆疊統計 · 固定日寬，單行連續展開";
+        }
 
         dailyLegend.innerHTML = `
           <span class="legend-item"><span class="legend-dot" style="background:var(--input-color)"></span>Input</span>
@@ -1558,17 +1754,25 @@
           return;
         }
 
-        const DAYS_PER_ROW = 14;
-        const FIXED_STEP = 84;
-        const FIXED_BAR_W = 44;
+        const DAYS_PER_ROW = isMobile ? 7 : 14;
         const maxVal = Math.max(...data.map(d => d.metric), 1);
         dailyChartWrap.innerHTML = "";
-        const containerW = Math.max(360, dailyChartWrap.clientWidth || 1240);
+        const containerW = isMobile
+          ? Math.max(280, dailyChartWrap.clientWidth || 330)
+          : Math.max(360, dailyChartWrap.clientWidth || 1240);
+        const padL = isMobile ? 42 : 56;
+        const padR = isMobile ? 8 : 16;
+        const FIXED_STEP = isMobile
+          ? (wrapMode ? Math.max(34, Math.floor((containerW - padL - padR) / 7)) : 48)
+          : 84;
+        const FIXED_BAR_W = isMobile
+          ? Math.max(16, Math.min(28, Math.round(FIXED_STEP * 0.56)))
+          : 44;
         const peakDate = agg.peakDay ? agg.peakDay.date : null;
 
         function buildRowSvg(sliceData, startIdx, compactHeight) {
-          const height = compactHeight ? 235 : 270;
-          const padL = 56, padR = 16, padT = 24, padB = 50;
+          const height = isMobile ? 210 : (compactHeight ? 235 : 270);
+          const padT = isMobile ? 22 : 24, padB = isMobile ? 42 : 50;
           const plotH = height - padT - padB;
           const step = FIXED_STEP;
           const barW = FIXED_BAR_W;
@@ -1582,7 +1786,7 @@
             const y = padT + plotH - (plotH * i) / yTicks;
             gridSvg += `
               <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${i === 0 ? "" : "3 3"}" />
-              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11">${fmtCompact(v)}</text>
+              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="${isMobile ? "9.5" : "11"}">${fmtCompact(v)}</text>
             `;
           }
 
@@ -1603,6 +1807,10 @@
             const isPeak = peakDate && d.date === peakDate;
             const isWeekend = d.weekday === "週六" || d.weekday === "週日";
             const isEmpty = d.calls === 0;
+            const dateText = isMobile ? d.date.slice(5) : d.date;
+            const valFontSize = isMobile ? "9" : "10.5";
+            const dateFontSize = isMobile ? "9.5" : "10.5";
+            const wkFontSize = isMobile ? "9" : "10";
 
             barsSvg += `
               <g class="bar-group" data-idx="${globalIdx}">
@@ -1614,11 +1822,11 @@
                      <rect x="${x}" y="${yOutput}" width="${barW}" height="${Math.max(0, hOutput)}" fill="var(--output-color)" rx="2" />
                      ${showCache ? `<rect x="${x}" y="${yCache}" width="${barW}" height="${Math.max(0, hCache)}" fill="var(--cache-color)" rx="2" />` : ""}`
                 }
-                <text x="${cx}" y="${Math.max(12, curY - 6)}" text-anchor="middle" fill="${isPeak ? "var(--danger)" : (isEmpty ? "var(--border)" : "var(--text-muted)")}" font-size="10.5" font-weight="${isPeak ? "700" : "500"}">
-                  ${isEmpty ? "0" : (isPeak ? "★ " : "") + fmtCompact(d.metric)}
+                <text x="${cx}" y="${Math.max(11, curY - 5)}" text-anchor="middle" fill="${isPeak ? "var(--danger)" : (isEmpty ? "var(--border)" : "var(--text-muted)")}" font-size="${valFontSize}" font-weight="${isPeak ? "700" : "500"}">
+                  ${isEmpty ? "0" : (isPeak ? (isMobile ? "★" : "★ ") : "") + fmtCompact(d.metric)}
                 </text>
-                <text x="${cx}" y="${padT + plotH + 16}" text-anchor="middle" fill="${isEmpty ? "var(--text-muted)" : "var(--text)"}" font-size="10.5" font-weight="${isEmpty ? "400" : "600"}">${d.date}</text>
-                <text x="${cx}" y="${padT + plotH + 31}" text-anchor="middle" fill="${isWeekend ? "var(--danger)" : "var(--text-muted)"}" font-size="10" opacity="${isWeekend ? "0.75" : "1"}">${d.weekday}</text>
+                <text x="${cx}" y="${padT + plotH + 15}" text-anchor="middle" fill="${isEmpty ? "var(--text-muted)" : "var(--text)"}" font-size="${dateFontSize}" font-weight="${isEmpty ? "400" : "600"}">${dateText}</text>
+                <text x="${cx}" y="${padT + plotH + 29}" text-anchor="middle" fill="${isWeekend ? "var(--danger)" : "var(--text-muted)"}" font-size="${wkFontSize}" opacity="${isWeekend ? "0.75" : "1"}">${d.weekday}</text>
               </g>
             `;
           });
@@ -1652,19 +1860,22 @@
 
         dailyChartWrap.querySelectorAll(".bar-group").forEach(g => {
           const d = data[Number(g.dataset.idx)];
-          g.addEventListener("mouseenter", (e) => {
-            showTooltip(e, `
-              <div class="tt-title">${d.date} (${d.weekday})</div>
-              <div class="tt-row"><span>呼叫次數</span><b>${fmtInt(d.calls)} 次</b></div>
-              <div class="tt-row"><span>淨耗用 (Fresh)</span><b>${fmtInt(d.fresh)}</b></div>
-              <div class="tt-row"><span>Input</span><span>${fmtInt(d.input)}</span></div>
-              <div class="tt-row"><span>Output</span><span>${fmtInt(d.output)}</span></div>
-              <div class="tt-row"><span>Cache Read</span><span>${fmtInt(d.cache)}</span></div>
-              <div class="tt-row"><span>佔比</span><b>${fmtPct(d.share)}</b></div>
-            `);
-          });
+          const barTipHtml = `
+            <div class="tt-title">${d.date} (${d.weekday})</div>
+            <div class="tt-row"><span>呼叫次數</span><b>${fmtInt(d.calls)} 次</b></div>
+            <div class="tt-row"><span>淨耗用 (Fresh)</span><b>${fmtInt(d.fresh)}</b></div>
+            <div class="tt-row"><span>Input</span><span>${fmtInt(d.input)}</span></div>
+            <div class="tt-row"><span>Output</span><span>${fmtInt(d.output)}</span></div>
+            <div class="tt-row"><span>Cache Read</span><span>${fmtInt(d.cache)}</span></div>
+            <div class="tt-row"><span>佔比</span><b>${fmtPct(d.share)}</b></div>
+          `;
+          g.addEventListener("mouseenter", (e) => showTooltip(e, barTipHtml));
           g.addEventListener("mousemove", moveTooltip);
           g.addEventListener("mouseleave", hideTooltip);
+          g.addEventListener("click", (e) => {
+            e.stopPropagation();
+            showTooltip(e, barTipHtml);
+          });
         });
       }
 
@@ -1735,19 +1946,22 @@
         const bindHover = (el, idx) => {
           const m = models[idx];
           const share = denom > 0 ? m[valueKey] / denom : 0;
-          el.addEventListener("mouseenter", (e) => {
-            showTooltip(e, `
-              <div class="tt-title">${escapeHtml(m.model)}</div>
-              <div class="tt-row"><span>${centerLabel}佔比</span><b>${fmtPct(share)}</b></div>
-              <div class="tt-row"><span>呼叫次數</span><b>${fmtInt(m.calls)} 次</b></div>
-              <div class="tt-row"><span>淨耗用 (Fresh)</span><b>${fmtInt(m.fresh)}</b></div>
-              <div class="tt-row"><span>Input / Output</span><span>${fmtCompact(m.input)} / ${fmtCompact(m.output)}</span></div>
-              <div class="tt-row"><span>Cache Read</span><span>${fmtInt(m.cache)}</span></div>
-              <div class="tt-row"><span>總處理量</span><b>${fmtInt(m.total)}</b></div>
-            `);
-          });
+          const tipHtml = `
+            <div class="tt-title">${escapeHtml(m.model)}</div>
+            <div class="tt-row"><span>${centerLabel}佔比</span><b>${fmtPct(share)}</b></div>
+            <div class="tt-row"><span>呼叫次數</span><b>${fmtInt(m.calls)} 次</b></div>
+            <div class="tt-row"><span>淨耗用 (Fresh)</span><b>${fmtInt(m.fresh)}</b></div>
+            <div class="tt-row"><span>Input / Output</span><span>${fmtCompact(m.input)} / ${fmtCompact(m.output)}</span></div>
+            <div class="tt-row"><span>Cache Read</span><span>${fmtInt(m.cache)}</span></div>
+            <div class="tt-row"><span>總處理量</span><b>${fmtInt(m.total)}</b></div>
+          `;
+          el.addEventListener("mouseenter", (e) => showTooltip(e, tipHtml));
           el.addEventListener("mousemove", moveTooltip);
           el.addEventListener("mouseleave", hideTooltip);
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            showTooltip(e, tipHtml);
+          });
         };
 
         targetEl.querySelectorAll(".donut-slice").forEach(el => bindHover(el, Number(el.dataset.idx)));
@@ -2036,6 +2250,9 @@
       }
       bindTableSort("modelTable", state.modelSort);
       bindTableSort("dailyTable", state.dailySort);
+
+      // Dismiss touch tooltip when tapping outside bars/donuts
+      document.addEventListener("click", hideTooltip);
 
       // Re-render charts smoothly on window resize
       let resizeTimer;
